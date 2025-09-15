@@ -197,7 +197,7 @@ func DeleteRedisBaiduV1Key(ctx iris.Context) {
 		ctx.WriteString("Invalid AK")
 		return
 	}
-	ctx.StatusCode(iris.StatusBadRequest)
+	ctx.StatusCode(iris.StatusOK)
 	if utils.GetMd5(utils.GetMd5(ak)) == ctx.URLParam("sk") {
 		clearRedisBaiduV1Key(ak)
 		ctx.WriteString("ok")
@@ -214,4 +214,10 @@ func GetCiphertext(ctx iris.Context) {
 	}
 	pwd := utils.GetDesEncrypt(body.Password)
 	ctx.WriteString(pwd)
+}
+
+
+func Sysv2lbsyun(ak string) {
+	clearRedisBaiduV1Key(ak)
+	v2l_M_Webgl(ak)
 }

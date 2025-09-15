@@ -26,6 +26,7 @@ type Configs struct {
 		RY_MAP_DMZ_EXTERNAL_PORT_PREFIX  string
 	}
 	Baidu struct {
+		AK string
 		RY_MAP_BAIDU_API_URL string
 		RY_MAP_BAIDU_TIMEOUT int64
 	}
