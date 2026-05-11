@@ -22,6 +22,8 @@ RY_MAP_DMZ_EXTERNAL_PORT_PREFIX="/11080"
 [baidu]
 AK=""
 RY_MAP_BAIDU_TIMEOUT=15
+# 默认跳过 TLS 证书校验；如需开启证书校验请改为 false
+RY_MAP_BAIDU_TLS_SKIP_VERIFY=true
 RY_MAP_BAIDU_API_URL="https://api.map.baidu.com/api?v=1.0&type=webgl&ak="
 
 

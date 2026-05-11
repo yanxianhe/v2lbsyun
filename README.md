@@ -63,4 +63,5 @@ https://api.map.baidu.com/api?v=1.0&type=webgl&ak=你的密钥
 - 当前使用 12 个替换域名如果不够自行添加
 - 通过替换外部域名 utils/utils.go DomainsMap
 - 清空redis 可以自行添加验证。当前是两次 md5 加 ak 认证
+- TLS 证书校验默认关闭，可通过 `config.toml` 中 `baidu.RY_MAP_BAIDU_TLS_SKIP_VERIFY=false` 开启校验
 - 具体看config.toml   配置文件

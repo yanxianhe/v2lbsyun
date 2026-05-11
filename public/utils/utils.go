@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"crypto/cipher"
 	"crypto/des"
+	"crypto/hmac"
 	"crypto/md5"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"sort"
@@ -125,8 +127,27 @@ func PKCS5Padding(ciphertext []byte, blockSize int) []byte {
 // 返回值: 去除PKCS5填充后的字节切片
 func PKCS5UnPadding(origData []byte) []byte {
 	length := len(origData)
+	if length == 0 {
+		return origData
+	}
 	unpadding := int(origData[length-1])
+	if unpadding <= 0 || unpadding > length {
+		return origData
+	}
 	return origData[:(length - unpadding)]
+}
+
+func normalizeDESKey(secret string) []byte {
+	key := []byte(secret)
+	if len(key) >= 8 {
+		return key[:8]
+	}
+	padded := make([]byte, 8)
+	copy(padded, key)
+	for i := len(key); i < len(padded); i++ {
+		padded[i] = '0'
+	}
+	return padded
 }
 
 // GetDesEncrypt 对传入的密码进行DES加密，并返回加密后的十六进制字符串
@@ -138,10 +159,7 @@ func PKCS5UnPadding(origData []byte) []byte {
 //
 //	string: 加密后的十六进制字符串
 func GetDesEncrypt(password string) string {
-	key := []byte(config.Cfg.Secret.RY_MAP_SECRET_KEY)[:8]
-	for len(key) < 8 {
-		key = append(key, '0') // 使用'0'填充
-	}
+	key := normalizeDESKey(config.Cfg.Secret.RY_MAP_SECRET_KEY)
 	pwd := []byte(password)
 	crypted, _ := DesEncrypt(pwd, key)
 	return hex.EncodeToString(crypted)
@@ -156,13 +174,45 @@ func GetDesEncrypt(password string) string {
 //
 //	string: 解密后的字符串
 func GetDesDecrypt(password string) string {
-	key := []byte(config.Cfg.Secret.RY_MAP_SECRET_KEY)[:8]
-	for len(key) < 8 {
-		key = append(key, '0') // 使用'0'填充
+	key := normalizeDESKey(config.Cfg.Secret.RY_MAP_SECRET_KEY)
+	pwd, err := hex.DecodeString(password)
+	if err != nil {
+		return password
 	}
-	pwd, _ := hex.DecodeString(password)
-	encrypt, _ := DesDecrypt(pwd, key)
+	encrypt, err := DesDecrypt(pwd, key)
+	if err != nil {
+		return password
+	}
 	return string(encrypt)
+}
+
+func ClearCacheSignature(ak string) string {
+	mac := hmac.New(sha256.New, []byte(config.Cfg.Secret.RY_MAP_SECRET_KEY))
+	mac.Write([]byte(ak))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func LegacyClearCacheSignature(ak string) string {
+	return GetMd5(GetMd5(ak))
+}
+
+func ValidateClearCacheSignature(ak string, signature string) bool {
+	if signature == "" {
+		return false
+	}
+
+	newSignature := ClearCacheSignature(ak)
+	if hmac.Equal([]byte(newSignature), []byte(signature)) {
+		return true
+	}
+
+	legacySignature := LegacyClearCacheSignature(ak)
+	if hmac.Equal([]byte(legacySignature), []byte(signature)) {
+		fmt.Println("warning: clear cache request used legacy signature")
+		return true
+	}
+
+	return false
 }
 
 // 百度webgl 转 dmz地址

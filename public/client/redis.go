@@ -3,11 +3,18 @@ package client
 import (
 	"context"
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 	"v2lbsyun/config"
 	"v2lbsyun/public/utils"
 
 	"github.com/go-redis/redis/v8"
+)
+
+var (
+	redisClient *redis.Client
+	redisOnce   sync.Once
 )
 
 // InitRedis 初始化 Redis 客户端
@@ -20,13 +27,14 @@ import (
 //
 //	*redis.Client：Redis 客户端实例
 func InitRedis() *redis.Client {
-	// 根据实际情况配置连接参数
-	rdb := redis.NewClient(&redis.Options{
-		Addr:     config.Cfg.Redis.RY_MAP_REDIS_HOST,
-		Password: utils.GetDesDecrypt(config.Cfg.Redis.RY_MAP_REDIS_PWD), // no password set
-		DB:       config.Cfg.Redis.RY_MAP_REDIS_NAME,                     // use default DB
+	redisOnce.Do(func() {
+		redisClient = redis.NewClient(&redis.Options{
+			Addr:     config.Cfg.Redis.RY_MAP_REDIS_HOST,
+			Password: utils.GetDesDecrypt(config.Cfg.Redis.RY_MAP_REDIS_PWD),
+			DB:       config.Cfg.Redis.RY_MAP_REDIS_NAME,
+		})
 	})
-	return rdb
+	return redisClient
 }
 
 // KeyCount 根据给定的模式查询 Redis 中的键数量
@@ -38,12 +46,33 @@ func InitRedis() *redis.Client {
 // 返回值：
 //   - int64: 查询到的键的数量，如果查询失败则返回 -1
 func KeyCount(rdb *redis.Client, pattern string) int64 {
-	keys, err := rdb.Keys(context.Background(), pattern).Result()
-	if err != nil {
-		fmt.Printf("redis.Keys failed: %v\n", err)
-		return -1
+	ctx := context.Background()
+	if strings.TrimSpace(pattern) == "" || pattern == "*" {
+		count, err := rdb.DBSize(ctx).Result()
+		if err != nil {
+			fmt.Printf("redis.DBSize failed: %v\n", err)
+			return -1
+		}
+		return count
 	}
-	return int64(len(keys))
+
+	var (
+		cursor uint64
+		count  int64
+	)
+	for {
+		keys, nextCursor, err := rdb.Scan(ctx, cursor, pattern, 500).Result()
+		if err != nil {
+			fmt.Printf("redis.Scan failed: %v\n", err)
+			return -1
+		}
+		count += int64(len(keys))
+		cursor = nextCursor
+		if cursor == 0 {
+			break
+		}
+	}
+	return count
 }
 
 // KeyCount 从Redis数据库中根据模式pattern查询匹配的键的数量
@@ -58,8 +87,7 @@ func GetValue(rdb *redis.Client, key string) (string, error) {
 	ctx := context.Background()
 	val, err := rdb.Get(ctx, key).Result()
 	if err == redis.Nil {
-		fmt.Printf("redis.Get failed: %v\n", err)
-		return "", nil // Key not found
+		return "", nil
 	} else if err != nil {
 		fmt.Printf("redis.Get failed: %v\n", err)
 		return "", err

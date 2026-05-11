@@ -9,3 +9,6 @@ main.dist/*
 main.onefile-build/*
 main.bin/*
 main.exe/*
+v2lbsyun
+.gocache/
+.gomodcache/

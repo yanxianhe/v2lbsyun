@@ -3,7 +3,7 @@ package v2lstructs
 type ResponseData struct {
 	Status  int         `json:"status"`
 	Message string      `json:"message"`
-	Data    interface{} `json:"someData"`
+	Data    interface{} `json:"data"`
 }
 
 // DomainLevel 用于存储域名及其级别

@@ -6,7 +6,7 @@ import (
 
 func NotFoundHandler(ctx iris.Context) {
 	ctx.JSON(iris.Map{
-		"status":  "200",
+		"status":  404,
 		"message": "Not Found",
 		"data":    nil,
 	})

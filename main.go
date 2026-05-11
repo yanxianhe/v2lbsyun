@@ -15,6 +15,7 @@ func main() {
 		fmt.Println("Failed to init config:", err)
 		return
 	}
+	fmt.Printf(":: TLS verification mode: %s\n", config.Cfg.TLSVerifyModeDescription())
 	// 定时任务
 	c, err := v2lcontext.ExecJobs()
 	if err != nil {

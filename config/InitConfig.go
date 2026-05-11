@@ -26,13 +26,31 @@ type Configs struct {
 		RY_MAP_DMZ_EXTERNAL_PORT_PREFIX  string
 	}
 	Baidu struct {
-		AK string
-		RY_MAP_BAIDU_API_URL string
-		RY_MAP_BAIDU_TIMEOUT int64
+		AK                           string
+		RY_MAP_BAIDU_API_URL         string
+		RY_MAP_BAIDU_TIMEOUT         int64
+		RY_MAP_BAIDU_TLS_SKIP_VERIFY *bool
 	}
 }
 
 var Cfg Configs
+
+func (c Configs) ShouldSkipTLSVerify() bool {
+	if c.Baidu.RY_MAP_BAIDU_TLS_SKIP_VERIFY == nil {
+		return true
+	}
+	return *c.Baidu.RY_MAP_BAIDU_TLS_SKIP_VERIFY
+}
+
+func (c Configs) TLSVerifyModeDescription() string {
+	if c.Baidu.RY_MAP_BAIDU_TLS_SKIP_VERIFY == nil {
+		return "skip verification (default)"
+	}
+	if c.ShouldSkipTLSVerify() {
+		return "skip verification"
+	}
+	return "verify certificates"
+}
 
 // 初始化配置
 func InitConfig() error {
